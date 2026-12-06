@@ -30,7 +30,7 @@ it('administre le catalogue et enregistre la configuration',async()=>{
   return original(url,options);
  }));
  render(<MemoryRouter><StoreProvider><Admin/></StoreProvider></MemoryRouter>);
- await screen.findByText('Gestion');fireEvent.click(screen.getByRole('button',{name:'Produits'}));
+ await screen.findByRole('heading',{name:'Administration',exact:true});fireEvent.click(screen.getByRole('button',{name:'Produits'}));
  await screen.findByLabelText('Prix Coque');fireEvent.blur(screen.getByLabelText('Prix Coque'),{target:{value:'49000'}});
  await screen.findByText('Produit mis à jour');
  expect(JSON.parse(calls.find(c=>c.method==='PATCH').body)).toEqual({price:49000});

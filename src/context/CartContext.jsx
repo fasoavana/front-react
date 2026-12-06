@@ -8,7 +8,8 @@ export function CartProvider({ children }) {
   const [items, setItems] = useState(initial);
   const [notice, setNotice] = useState('');
   const [drawerOpen,setDrawerOpen]=useState(false);
-  const {me}=useAuth(); const mergedFor=useRef(null);const ready=useRef(false);
+  const {me}=useAuth(); const mergedFor=useRef(null);const ready=useRef(false);const noticeTimer=useRef(null);
+  useEffect(()=>()=>clearTimeout(noticeTimer.current),[]);
   useEffect(()=>{localStorage.setItem(KEY,JSON.stringify(items));},[items]);
   useEffect(()=>{
     if(!me){if(mergedFor.current!==null)setItems([]);mergedFor.current=null;ready.current=false;return}
@@ -34,7 +35,7 @@ export function CartProvider({ children }) {
       phone: variant?.phone_model_name || '', color: variant?.color || '', quantity: Math.min(20, Number(quantity)), artwork_token };
     setItems(old => { const match = old.find(item => item.key === cartLine.key); if (!match) return [...old, cartLine];
       return old.map(x => x.key === cartLine.key ? { ...x, quantity: Math.min(20, x.quantity + cartLine.quantity) } : x); });
-    setNotice('Produit ajouté au panier.'); setTimeout(() => setNotice(''), 3000);
+    setNotice('Produit ajouté au panier.');clearTimeout(noticeTimer.current);noticeTimer.current=setTimeout(() => setNotice(''), 3000);
   }
   const remove = key => setItems(old => old.filter(item => item.key !== key));
   const quantity = (key, value) => setItems(old => old.map(item => item.key === key ? { ...item, quantity: Math.max(1, Math.min(20, Number(value))) } : item));

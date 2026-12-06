@@ -6,6 +6,7 @@ import {
   itemKey,
 } from "../src/context/cartState.js";
 import { getAccessToken, saveToken, logout, api } from "../src/lib/api.js";
+import { publicApi } from "../src/lib/catalog.js";
 import { pageNumbers } from "../src/lib/pagination.js";
 import { products, models } from "../src/data/products.js";
 import React from "react";
@@ -120,26 +121,49 @@ describe("API et session", () => {
     expect(getAccessToken()).toBe("new");
     expect(fetch).toHaveBeenCalledTimes(3);
   });
+
+  it("mutualise deux lectures publiques simultanées", async () => {
+    let release;
+    globalThis.fetch = vi.fn(() => new Promise(resolve => { release = resolve; }));
+    const first = api("/products/?page=1");
+    const second = api("/products/?page=1");
+    expect(fetch).toHaveBeenCalledTimes(1);
+    release({ ok: true, status: 200, json: async () => ({ results: [{ id: 1 }] }) });
+    await expect(Promise.all([first, second])).resolves.toEqual([
+      { results: [{ id: 1 }] }, { results: [{ id: 1 }] },
+    ]);
+  });
+
+  it("filtre l’instantané statique lorsque Django est indisponible", async () => {
+    globalThis.fetch = vi.fn()
+      .mockRejectedValueOnce(new TypeError("offline"))
+      .mockResolvedValueOnce({ ok: true, json: async () => ({
+        revision: "test", categories: [], phones: [], config: {},
+        products: [
+          { id: 1, slug: "rose", name: "Housse rose", description: "", kind: "luxe", price: 40000, active: true, price_confirmed: true, variants: [{ phone_model_name: "iPhone 15", color: "Rose" }] },
+          { id: 2, slug: "noire", name: "Housse noire", description: "", kind: "simple", price: 30000, active: true, price_confirmed: true, variants: [{ phone_model_name: "Samsung A15", color: "Noir" }] },
+        ],
+      }) });
+    const result = await publicApi("/products/?search=rose&page_size=24");
+    expect(result.offline).toBe(true);
+    expect(result.results.map(product => product.slug)).toEqual(["rose"]);
+  });
 });
 
 describe("pages de compte et de suivi", () => {
   beforeEach(() => {
     sessionStorage.clear();
+    saveToken("");
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({}) }));
   });
 
   it("affiche le formulaire de connexion et le mode inscription", async () => {
     render(React.createElement(MemoryRouter, null,
       React.createElement(AuthProvider, null, React.createElement(AccountNew))));
-    await waitFor(() => expect(screen.getByText("Mon")).toBeTruthy());
-    const register = screen.queryByRole("button", { name: "Inscription" });
-    if (register) {
-      fireEvent.click(register);
-      expect(screen.getByLabelText("Nom")).toBeTruthy();
-      expect(screen.getByRole("button", { name: "Créer mon compte" }).getAttribute("type")).toBe("submit");
-    } else {
-      expect(screen.getByRole("button", { name: "Déconnexion" }).getAttribute("type")).toBe("button");
-    }
+    await screen.findByRole("heading", { name: "Mon compte" });
+    fireEvent.click(await screen.findByRole("button", { name: "Inscription" }));
+    expect(screen.getByLabelText("Nom")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Créer mon compte" }).getAttribute("type")).toBe("submit");
   });
 
   it("affiche les pages admin, reset et suivi sans jeton", async () => {
@@ -171,14 +195,14 @@ describe("pages de compte et de suivi", () => {
     });
     render(React.createElement(MemoryRouter, null,
       React.createElement(AuthProvider, null, React.createElement(AccountNew))));
-    await waitFor(() => expect(screen.getByText("Bonjour Admin")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Admin")).toBeTruthy());
     fireEvent.click(screen.getByRole("button", { name: "Profil et adresses" }));
     expect(screen.getByRole("button", { name: "Ajouter l'adresse" }).getAttribute("type")).toBe("submit");
     cleanup();
     render(React.createElement(MemoryRouter, null,
       React.createElement(AuthProvider, null,
         React.createElement(StoreProvider, null, React.createElement(AdminNew)))));
-    await waitFor(() => expect(screen.getByText("Gestion")).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Administration", exact: true })).toBeTruthy());
     for (const tab of ["Commandes", "Vente Facebook", "Produits", "Éditeur photos", "Bannières & avis", "Clients", "Stocks", "Configuration"]) {
       fireEvent.click(screen.getByRole("button", { name: tab }));
     }

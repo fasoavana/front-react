@@ -32,7 +32,7 @@ beforeEach(()=>{
   if(path==='/products/')return ok({results:list??[product],count:list?list.length:count});
   if(path==='/products/coque/')return ok(product);
   if(path==='/categories/')return ok([{id:1,name:'Luxe'}]);
-  if(path==='/phone-models/')return ok([{id:1,name:'iPhone 16'}]);
+  if(path==='/phone-models/')return ok([{id:1,name:'iPhone 16',brand:'Apple'},{id:2,name:'Samsung A15',brand:'Samsung'}]);
   if(path==='/site-config/')return ok({orange_number:'037TEST',mvola_number:'034TEST',min_delivery_days:9,max_delivery_days:15});
   if(path==='/customizations/upload/')return ok({token:'private-artwork'});
   if(path==='/orders/')return ok({reference:'NA-123',tracking_token:'private-track',total:90000,required_payment:45000});
@@ -94,4 +94,32 @@ it('affiche les articles du tiroir, permet leur suppression et revient au catalo
  const dialog=screen.getByRole('dialog');expect(within(dialog).getByText('Coque test')).toBeTruthy();expect(within(dialog).getByRole('link',{name:'Passer commande'}).getAttribute('href')).toBe('/commande');
  fireEvent.click(within(dialog).getByRole('button',{name:'Retirer Coque test'}));await within(dialog).findByText('Votre panier est vide.');
  fireEvent.click(within(dialog).getByRole('link',{name:'Découvrir les produits'}));expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('restreint les modèles à la marque et transmet le modèle à Django', async () => {
+ mount('/boutique?phone=iPhone+16');
+ await screen.findByRole('option',{name:'Samsung'});
+ const brand = screen.getByLabelText('Marque');
+ const model = screen.getByLabelText('Votre téléphone');
+ expect(brand.value).toBe('Apple');
+ expect(model.value).toBe('iPhone 16');
+ fireEvent.change(brand,{target:{value:'Samsung'}});
+ await waitFor(()=>expect(model.value).toBe(''));
+ expect(within(model).queryByRole('option',{name:'iPhone 16'})).toBeNull();
+ fireEvent.change(model,{target:{value:'Samsung A15'}});
+ await waitFor(()=>expect(calls.some(call=>call.path==='/products/' && call.query.get('phone')==='Samsung A15')).toBe(true));
+ expect(calls.some(call=>call.query.has('brand'))).toBe(false);
+});
+
+it('charge la configuration sans charger le catalogue sur le suivi', async () => {
+ mount('/suivi', true);
+ await screen.findByRole('heading', { name: 'Suivi de commande' });
+ await waitFor(() => expect(calls.some(call => call.path === '/site-config/')).toBe(true));
+ expect(calls.some(call => ['/products/', '/categories/', '/phone-models/'].includes(call.path))).toBe(false);
+});
+
+it('préselectionne le modèle exact quand la fiche propose une seule variante disponible', async () => {
+ mount('/produit/coque?phone=iPhone%2016');
+ await screen.findByRole('heading', { name: 'Coque test' });
+ await waitFor(() => expect(screen.getByLabelText(/Modèle de téléphone/).value).toBe('7'));
 });

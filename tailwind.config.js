@@ -1,6 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ["./index.html", "./src/**/*.{js,jsx}"],
+  // Le livrable ne scanne pas les écrans legacy non routés.
+  content: ["./index.html", "./src/{App,main}.jsx", "./src/{context,lib,ui}/**/*.{js,jsx}", "./src/pages/*New.jsx"],
   theme: {
     extend: {
       colors: {

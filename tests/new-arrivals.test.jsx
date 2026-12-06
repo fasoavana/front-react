@@ -54,7 +54,7 @@ describe('NEW ARRIVALS — règles commerciales',()=>{
     screenAt('/');
     expect(screen.getAllByText(/NEW ARRIVALS/).length).toBeGreaterThan(0);
     await waitFor(()=>expect(screen.getAllByText(/36\s*000 Ar/).length).toBeGreaterThan(0));
-    expect(screen.getAllByText(/9–15 jours/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/9 à 15 jours/).length).toBeGreaterThan(0);
   });
   it('filtre les housses personnalisées sans inventer de produits',async()=>{
     screenAt('/boutique?kind=personnalisee');

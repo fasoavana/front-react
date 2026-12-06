@@ -1,51 +1,106 @@
 import { useEffect, useState } from 'react';
-import { api } from '../lib/api';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, Camera, Gem, PackageCheck, Smartphone, Sparkles, Truck } from 'lucide-react';
+import { ArrowRight, ChevronRight, Smartphone, Truck, Wallet } from 'lucide-react';
+import { api, ariary } from '../lib/api';
+import { publicApi } from '../lib/catalog';
 import { useStore } from '../context/StoreContext';
 import ProductCard from '../ui/ProductCard';
-import { motion, useReducedMotion } from 'framer-motion';
 import Skeleton from '../ui/Skeleton';
 import SEO from '../ui/SEO';
+
+const collections = [
+  { kind: 'luxe', label: 'Finitions précieuses', image: 'papillons-nacres' },
+  { kind: 'diamant', label: 'Cristaux et reflets', image: 'cristaux-roses' },
+  { kind: 'bracelet', label: 'Bracelets et bijoux', image: 'papillon-rose' },
+];
+
 export default function HomeNew() {
-  const reduced=useReducedMotion();
-  const rise=reduced?{}:{initial:{opacity:0,y:28},whileInView:{opacity:1,y:0},viewport:{once:true,amount:0.12},transition:{duration:0.7,ease:[0.22,1,0.36,1]}};
-  const [banners,setBanners]=useState([]);
-  useEffect(()=>{api('/banners/').then(setBanners).catch(()=>{})},[]);
-  const { products, loading, error, config } = useStore();
-  const hero = products.find(x=>x.slug==='papillons-chromes') || products[0];
-  const second = products.find(x=>x.slug==='leopard-coeur') || products[1];
-  return <><SEO title="NEW ARRIVALS" description="Housses tendances, blindées, personnalisées et accessoires sur commande à Madagascar."/>
-    {banners.map(b=><div className="na-wrap" key={b.id} style={{padding:'18px 0',textAlign:'center',borderBottom:'1px solid #aaa4'}}><strong>{b.title}</strong> · {b.subtitle} <a href={b.url}>Découvrir →</a></div>)}
-    <section className="hero-new"><div className="na-wrap hero-inner">
-      <motion.div className="hero-copy-new" {...rise}><span className="na-kicker"><span/> NOUVELLES ENVIES. NOUVELLES ARRIVÉES.</span>
-        <h1>Votre style.<br/><em>Sans limite.</em></h1>
-        <p>{config?.hero_subtitle || 'Une sélection de housses et d’accessoires qui font la différence. Sur commande, partout à Madagascar.'}</p>
-        <div className="hero-ctas"><Link className="na-btn gold" to="/boutique">Explorer la collection <ArrowUpRight size={18}/></Link>
-          <Link className="na-btn line" to="/boutique?kind=personnalisee">Créer ma housse <Camera size={18}/></Link></div>
-        <div className="hero-stats"><div><strong>35 000 Ar</strong><span>Housses dès</span></div><div><strong>9–15 jours</strong><span>Délai estimatif</span></div><div><strong>100 %</strong><span>Sur commande</span></div></div>
-      </motion.div>
-      <div className="hero-media">
-        <div className="hero-medal">THE NEW<br/>COLLECTION<br/><b>2026</b></div>
-        {hero?.cover_url && <img className="hero-main-image" src={hero.cover_url} alt={hero.name}/>}
-        {second?.cover_url && <img className="hero-second-image" src={second.cover_url} alt={second.name}/>}
-        <div className="hero-media-caption">CURATED STYLES — NEW ARRIVALS <span>01 / 02</span></div>
+  const { products, loading, error, config, reload } = useStore();
+  const [banners, setBanners] = useState([]);
+  const [featured, setFeatured] = useState({});
+  useEffect(() => {
+    api('/banners/').then(setBanners).catch(() => {});
+  }, []);
+
+  const heroInSelection = products.find(product => product.slug === 'papillons-chromes');
+  const customInSelection = products.find(product => product.slug === 'personnalisee-effet-verre');
+  useEffect(() => {
+    if (loading || error) return;
+    const controller = new AbortController();
+    const missing = [!heroInSelection && 'papillons-chromes', !customInSelection && 'personnalisee-effet-verre'].filter(Boolean);
+    for (const slug of missing) {
+      publicApi('/products/' + slug + '/', { signal: controller.signal }).then(product => {
+        if (!controller.signal.aborted && product.price_confirmed !== false) {
+          setFeatured(previous => ({ ...previous, [slug]: product }));
+        }
+      }).catch(() => {});
+    }
+    return () => controller.abort();
+  }, [loading, error, heroInSelection, customInSelection]);
+
+  const hero = heroInSelection || featured['papillons-chromes']
+    || products.find(product => product.cover_url);
+  const heroImage = hero?.cover_url || '/catalog/papillons-chromes.webp';
+  const heroSources = heroImage === '/catalog/papillons-chromes.webp'
+    ? '/catalog/papillons-chromes-480.webp 480w, /catalog/papillons-chromes.webp 800w'
+    : undefined;
+  const custom = customInSelection || featured['personnalisee-effet-verre'];
+  const customLink = '/produit/personnalisee-effet-verre';
+  const delivery = `${config?.min_delivery_days ?? 9} à ${config?.max_delivery_days ?? 15} jours`;
+
+  return <>
+    <SEO title="NEW ARRIVALS" description="Housses de téléphone et accessoires sur commande à Madagascar." image={hero?.cover_url}/>
+    {banners.map(banner => <div className="na-wrap store-banner" key={banner.id}>
+      <strong>{banner.title}</strong> <span>{banner.subtitle}</span> <a href={banner.url}>Découvrir <ArrowRight size={16}/></a>
+    </div>)}
+    <section className="store-hero na-wrap">
+      <div className="store-hero-copy">
+        <p className="store-eyebrow">Housses et accessoires · Madagascar</p>
+        <h1>{config?.hero_title && config.hero_title !== 'Chaque arrivée, une nouvelle envie.'
+          ? config.hero_title : 'Des housses qui ont du relief'}</h1>
+        <p>{config?.hero_subtitle || 'Trouvez une housse à votre goût, puis choisissez le modèle exact de votre téléphone.'}</p>
+        <div className="hero-ctas">
+          <Link className="na-btn gold" to="/boutique">Trouver ma housse <ArrowRight size={18}/></Link>
+          <Link className="store-text-link" to="/boutique?kind=personnalisee">Personnaliser <ChevronRight size={16}/></Link>
+        </div>
+      </div>
+      <figure className="store-hero-figure">
+        <Link to={hero ? '/produit/' + hero.slug : '/boutique'} className="store-hero-image">
+          <img src={heroImage} srcSet={heroSources} sizes="(max-width: 600px) calc(100vw - 32px), (max-width: 800px) 55vw, 58vw" alt={hero?.name || 'Housse ornée de papillons chromés et de perles'} width="800" height="800" fetchPriority="high"/>
+        </Link>
+        <figcaption><span>{hero?.name || 'Papillons chromés'} <small>· Photo de référence</small></span>
+          {hero?.price_confirmed !== false && hero && <strong>{ariary(hero.price)}</strong>}</figcaption>
+      </figure>
+    </section>
+    <section className="store-service"><div className="na-wrap">
+      <span><Smartphone size={18}/> Par modèle de téléphone</span>
+      <span><Truck size={18}/> Sur commande · {delivery}</span>
+      <span><Wallet size={18}/> Paiement Mobile Money</span>
+    </div></section>
+    <section className="na-wrap na-section store-selection">
+      <div className="section-head"><div><p className="store-eyebrow">Le catalogue</p><h2>Les nouvelles arrivées</h2></div>
+        <Link className="store-text-link" to="/boutique">Tout voir <ArrowRight size={18}/></Link></div>
+      {loading && <Skeleton count={8}/>}
+      {error && <div className="alert" role="alert">{error} <button className="na-btn outline small" onClick={reload}>Réessayer</button></div>}
+      <div className="product-grid">{products.slice(0, 8).map(product => <ProductCard key={product.id} product={product}/>)}</div>
+    </section>
+    <section className="store-custom"><div className="na-wrap store-custom-grid">
+      <div className="store-custom-images">
+        <img src="/catalog/personnalisee-ref-2.webp" alt="Portrait imprimé sur une housse personnalisée" width="537" height="800" loading="lazy"/>
+        <img src="/catalog/personnalisee-ref-3.webp" alt="Exemple de housse personnalisée sur une autre découpe de téléphone" width="800" height="800" loading="lazy"/>
+      </div>
+      <div className="store-custom-copy"><p className="store-eyebrow">Housse personnalisée</p><h2>Votre photo, sur votre housse</h2>
+        <p>Choisissez votre téléphone et ajoutez votre photo. La découpe dépend du modèle, avec un dos à l’aspect verre brillant.</p>
+        {custom?.price_confirmed !== false && custom && <strong>{ariary(custom.price)}</strong>}
+        <Link className="na-btn gold" to={customLink}>Créer ma housse <ArrowRight size={18}/></Link>
       </div>
     </div></section>
-    <section className="na-value-strip"><div className="na-wrap"><span><PackageCheck size={22}/> Sur commande</span><span><Truck size={22}/> Livraison à Madagascar</span><span><Gem size={22}/> Styles sélectionnés</span><span><Smartphone size={22}/> Compatibilité vérifiée</span></div></section>
-    <motion.section {...rise} className="na-wrap na-section"><div className="section-head"><div><small className="na-kicker">DÉCOUVREZ LA SÉLECTION</small><h2>Les nouvelles <em>arrivées.</em></h2><p>Photographies issues de notre catalogue réel de housses.</p></div><Link to="/boutique" className="view-all">Tout voir <ArrowUpRight size={18}/></Link></div>
-      {loading&&<Skeleton count={8}/>}{error && <p className="alert" role="alert">{error}</p>}
-      <div className="product-grid">{products.slice(0,8).map(item=><ProductCard key={item.id} product={item}/>)}</div>
-    </motion.section>
-    <section className="personalization-banner"><div className="na-wrap personalization-grid">
-      <div className="personalization-copy"><small className="na-kicker">UNE COQUE UNIQUEMENT À VOUS</small><h2>Votre image.<br/><em>Votre histoire.</em></h2><p>Envoyez votre photo et personnalisez une housse à dos effet verre brillant. Sur commande, selon le modèle de votre téléphone.</p>
-        <strong>36 000 Ar</strong><Link className="na-btn gold" to="/produit/personnalisee-effet-verre">Personnaliser ma housse <ArrowRight size={18}/></Link>
-      </div><div className="personalization-visual"><img src="/catalog/personnalisee-ref-3.webp" alt="Exemple de housse à dos brillant personnalisée avec une photo"/><span>VOTRE PHOTO. VOTRE STYLE.</span></div>
-    </div></section>
-    <motion.section {...rise} className="na-wrap na-section"><div className="section-head"><div><small className="na-kicker">FAITES VOTRE CHOIX</small><h2>Une collection, <em>mille envies.</em></h2></div></div>
-      <div className="collection-tiles"><Link to="/boutique?kind=luxe"><Sparkles/> <strong>Collection luxe</strong><span>Explorer <ArrowUpRight size={16}/></span></Link>
-      <Link to="/boutique?kind=diamant"><Gem/> <strong>Brillance & cristaux</strong><span>Explorer <ArrowUpRight size={16}/></span></Link>
-      <Link to="/boutique?kind=bracelet"><Smartphone/> <strong>Cordons & bijoux</strong><span>Explorer <ArrowUpRight size={16}/></span></Link></div>
-    </motion.section>
+    <section className="na-wrap na-section">
+      <div className="section-head"><h2>Choisir une finition</h2></div>
+      <div className="store-collections">{collections.map(({ kind, label, image }) => <Link key={kind} to={'/boutique?kind=' + kind}>
+        <img src={'/catalog/' + image + '.webp'} alt="" width="800" height="800" loading="lazy"/>
+        <span>{label} <ArrowRight size={18}/></span>
+      </Link>)}</div>
+    </section>
   </>;
 }

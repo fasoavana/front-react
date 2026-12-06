@@ -39,7 +39,7 @@ export default function WishlistButton({product}){
     }catch(e){setError(e.message)}finally{setBusy(false)}
   }
   return <><button className={'wish-btn '+(active?'selected':'')} disabled={busy}
-    aria-label={active?'Retirer des favoris':'Ajouter aux favoris'} title={error||'Favoris'} onClick={toggle}>
+    aria-pressed={active} aria-label={active?'Retirer des favoris':'Ajouter aux favoris'} title={error||'Favoris'} onClick={toggle}>
       <Heart size={19} fill={active?'currentColor':'none'}/>
     </button>{error&&<small role="alert" className="wishlist-error">{error}</small>}</>;
 }

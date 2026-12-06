@@ -7,6 +7,7 @@ COPY index.html ./index.html
 COPY vite.config.js postcss.config.js tailwind.config.js ./
 COPY public/ ./public/
 COPY src/ ./src/
+COPY scripts/ ./scripts/
 RUN npm run build
 FROM nginx:stable-alpine
 RUN apk upgrade --no-cache

@@ -7,11 +7,26 @@ export default function CartDrawer(){const {items,remove,total,drawerOpen,setDra
   const panelRef=useRef(null);
   useEffect(()=>{
     if(!drawerOpen)return;
+    const previousFocus = document.activeElement;
+    panelRef.current?.querySelector('button')?.focus();
     const outside=e=>{if(panelRef.current&&!panelRef.current.contains(e.target))setDrawerOpen(false)};
-    const escape=e=>{if(e.key==='Escape')setDrawerOpen(false)};
+    const handleKey = event => {
+      if (event.key === 'Escape') setDrawerOpen(false);
+      if (event.key !== 'Tab') return;
+      const controls = Array.from(panelRef.current?.querySelectorAll('button:not([disabled]), a[href]') || []);
+      const first = controls.at(0);
+      const last = controls.at(-1);
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    };
     document.addEventListener('pointerdown',outside);
-    document.addEventListener('keydown',escape);
-    return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape)};
+    document.addEventListener('keydown',handleKey);
+    return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',handleKey);previousFocus?.focus()};
   },[drawerOpen,setDrawerOpen]);
   if(!drawerOpen)return null;
   return <div className="na-drawer-backdrop">

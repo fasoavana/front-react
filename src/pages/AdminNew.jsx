@@ -40,12 +40,14 @@ export default function AdminNew() {
     setInfo('Produit créé en brouillon. Ajoutez ses images et variantes via « Éditeur photos ».');await reload();
   });};
   if(authLoading&&!me)return <div className="na-wrap admin-login"><Skeleton variant="dashboard"/></div>;
-  if(!me)return <div className="na-wrap admin-login"><div className="admin-login-box"><small className="na-kicker">ACCÈS RÉSERVÉ</small><h1>Administration <em>NEW ARRIVALS</em></h1><p>Connectez-vous avec un compte administrateur Django.</p>
+  if(!me)return <div className="na-wrap admin-login"><div className="admin-login-box"><h1>Administration New arrivals</h1><p>Connectez-vous avec un compte administrateur Django.</p>
     <form onSubmit={signin}><label>E-mail administrateur<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>Mot de passe<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required/></label>
       {err && <p className="alert">{err}</p>}<button type="submit" className="na-btn gold full" disabled={busy}>Se connecter <ArrowRight size={16}/></button></form></div></div>;
   return <div className="na-wrap admin-page">
-    <div className="admin-heading"><div><small className="na-kicker">BACK OFFICE / NEW ARRIVALS</small><h1>Gestion <em>unifiée.</em></h1><p>Ventes du site et ventes Facebook au même endroit.</p></div><button type="button" onClick={()=>{logout();setMe(null);setErr('')}} className="na-btn outline small"><LogOut size={16}/> Déconnexion</button></div>
-    <div className="admin-tabs">{[['overview','Tableau de bord',TrendingUp],['orders','Commandes',ClipboardList],['facebook','Vente Facebook',Plus],['products','Produits',Package],['catalogue','Éditeur photos',Package],['content','Bannières & avis',Settings],['customers','Clients',ShoppingBag],['stock','Stocks',TrendingUp],['settings','Configuration',Settings]].map(([id,label,Icon])=><button type="button" key={id} className={tab===id?'active':''} onClick={()=>setTab(id)}><Icon size={17}/>{label}</button>)}</div>
+    <div className="admin-heading"><div><h1>Administration</h1><p>Ventes du site et ventes Facebook au même endroit.</p></div><button type="button" onClick={()=>{logout();setMe(null);setErr('')}} className="na-btn outline small"><LogOut size={16}/> Déconnexion</button></div>
+    <div className="admin-workspace">
+    <nav className="admin-tabs" aria-label="Modules d’administration">{[['overview','Tableau de bord',TrendingUp],['orders','Commandes',ClipboardList],['facebook','Vente Facebook',Plus],['products','Produits',Package],['catalogue','Éditeur photos',Package],['content','Bannières & avis',Settings],['customers','Clients',ShoppingBag],['stock','Stocks',TrendingUp],['settings','Configuration',Settings]].map(([id,label,Icon])=><button type="button" key={id} className={tab===id?'active':''} aria-pressed={tab===id} onClick={()=>setTab(id)}><Icon size={17}/>{label}</button>)}</nav>
+    <section className="admin-content" aria-label="Module actif">
     {err&&<p className="alert" role="alert">{err}</p>}{info&&<p className="success-message"><Check size={16}/>{info}</p>}
     {tab==='overview' && <><div className="kpi-grid"><div><small>Ventes confirmées aujourd'hui</small><strong>{ariary(stats?.day?.total)}</strong><span>{stats?.day?.count||0} commande(s)</span></div>
       <div><small>Ventes confirmées sur 7 jours</small><strong>{ariary(stats?.week?.total)}</strong><span>Dont encaissements vérifiés : {ariary(stats?.week?.paid)}</span></div>
@@ -98,5 +100,7 @@ export default function AdminNew() {
       {Object.entries({orange_number:'Orange Money',mvola_number:'MVola',min_delivery_days:'Délai minimum (jours)',max_delivery_days:'Délai maximum (jours)',hero_title:'Titre principal',hero_subtitle:'Slogan',legal_business_name:'Nom légal du commerçant',legal_registration:'Numéro d’immatriculation (si applicable)',legal_address:'Adresse commerciale',legal_contact_phone:'Téléphone public',legal_contact_email:'E-mail public',privacy_contact_email:'E-mail confidentialité',hosting_provider:'Hébergeur et coordonnées'}).map(([key,label])=><label key={key} className={['hero_title','hero_subtitle','legal_address','hosting_provider'].includes(key)?'wide':''}>{label}<input value={localConfig[key]||''} onChange={e=>setLocalConfig(x=>({...x,[key]:key.endsWith('days')?Number(e.target.value):e.target.value}))}/></label>)}
       <p className="legal-alert wide">Avant publication, vérifiez les CGV, la politique de confidentialité et les informations juridiques avec un professionnel compétent. Ne renseignez pas de coordonnées fictives.</p>
       <button type="submit" className="na-btn gold wide" disabled={busy}>Enregistrer la configuration</button></form></div>}
+    </section>
+    </div>
   </div>;
 }
