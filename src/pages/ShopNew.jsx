@@ -9,7 +9,7 @@ import SEO from '../ui/SEO';
 import {pageNumbers} from '../lib/pagination';
 
 const PAGE_SIZE=24;
-const kinds=[['','Toutes'],['simple','Simples'],['luxe','Luxe'],['bracelet','Avec bracelet'],['diamant','Diamant'],['blinde','Blindées'],['iphone','iPhone'],['personnalisee','Personnalisées'],['accessoire','Accessoires'],['non_classe','Photos à classifier']];
+const kinds=[['','Toutes'],['simple','Simples'],['luxe','Luxe'],['bracelet','Avec bracelet'],['diamant','Diamant'],['blinde','Blindées'],['iphone','iPhone'],['personnalisee','Personnalisées'],['accessoire','Accessoires']];
 export default function ShopNew(){
   const { phones, phoneError, reload } = useStore();
   const [retry, setRetry] = useState(0);
@@ -86,7 +86,7 @@ export default function ShopNew(){
       <fieldset><legend>Catégorie</legend>{kinds.map(([value,label])=><label key={value} className="radio-line"><input type="radio" checked={kind===value} onChange={()=>set('kind',value)}/>{label}</label>)}</fieldset>
     </aside><section aria-label="Résultats du catalogue" aria-busy={busy}>
       {busy&&!visible.length&&<Skeleton count={12}/>} {error&&<div className="alert" role="alert"><p>{error}</p><button className="na-btn outline small" onClick={()=>setRetry(n=>n+1)}>Réessayer</button></div>}
-      {!busy&&!visible.length&&!error&&<div className="empty-state"><p>Aucune référence trouvée pour ces filtres.</p><button className="na-btn outline small" onClick={() => {setBrand('');setSp({});}}>Effacer les filtres</button></div>}
+      {!busy&&!visible.length&&!error&&<div className="empty-state"><p>{activeFilters.length ? 'Aucun produit ne correspond à ces filtres.' : 'Le catalogue commercial est temporairement indisponible.'}</p>{activeFilters.length ? <button className="na-btn outline small" onClick={() => {setBrand('');setSp({});}}>Effacer les filtres</button> : <button className="na-btn outline small" onClick={() => setRetry(n=>n+1)}>Réessayer</button>}</div>}
       {visible.length>0&&<div className={view==='grid'?'product-grid':'product-grid list-view'}>{visible.map(product=><ProductCard key={product.id} product={product} phone={busy || error ? undefined : phone}/>)}</div>}
       {!loading&&total>0&&<nav className="na-pagination" aria-label="Pages du catalogue"><button type="button" onClick={()=>goto(page-1)} disabled={page<=1} aria-label="Page précédente">← Précédent</button>
         {nums.map((n,i)=><span key={n}>{i>0&&n-nums[i-1]>1&&<span className="page-ellipsis">…</span>}<button type="button" onClick={()=>goto(n)} className={page===n?'current':''} aria-label={'Page '+n} aria-current={page===n?'page':undefined}>{n}</button></span>)}

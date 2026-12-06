@@ -1,4 +1,4 @@
-const CACHE = 'new-arrivals-public-v1';
+const CACHE = 'new-arrivals-public-v2';
 const PUBLIC_API = ['/api/v1/products/', '/api/v1/categories/', '/api/v1/phone-models/', '/api/v1/site-config/', '/api/v1/banners/', '/api/v1/reviews/'];
 
 self.addEventListener('install', event => {
@@ -15,7 +15,12 @@ self.addEventListener('fetch', event => {
   const sameOrigin = url.origin === self.location.origin;
   const publicApi = sameOrigin && PUBLIC_API.some(prefix => url.pathname.startsWith(prefix)) && !request.headers.has('Authorization');
   const staticAsset = sameOrigin && (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/catalog/') || url.pathname === '/catalog-data/catalog.json');
-  if (staticAsset) {
+  if (url.pathname === '/catalog-data/catalog.json') {
+    event.respondWith(fetch(request).then(response => {
+      if (response.ok) caches.open(CACHE).then(cache => cache.put(request, response.clone()));
+      return response;
+    }).catch(() => caches.match(request).then(hit => hit || Promise.reject(new Error('offline')))));
+  } else if (staticAsset) {
     event.respondWith(caches.match(request).then(hit => hit || fetch(request).then(response => {
       if (response.ok) caches.open(CACHE).then(cache => cache.put(request, response.clone()));
       return response;

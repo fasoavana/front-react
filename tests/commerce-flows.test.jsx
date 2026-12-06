@@ -81,7 +81,7 @@ it('applique recherche, filtres, tri, pagination et réinitialisation',async()=>
  fireEvent.click(screen.getByRole('button',{name:'Vue liste'}));expect(screen.getByRole('button',{name:'Vue liste'}).getAttribute('aria-pressed')).toBe('true');
  fireEvent.click(screen.getByRole('button',{name:'Vue grille'}));fireEvent.click(screen.getByRole('button',{name:'Effacer'}));await waitFor(()=>expect(screen.getByTestId('route').textContent).toBe('/boutique'));
 });
-it.each([false,true])('affiche un catalogue vide ou une erreur=%s',async(error)=>{list=[];if(error)errors.add('/products/');mount('/boutique');await screen.findByText(error?'Service indisponible':'Aucune référence trouvée pour ces filtres.');});
+it.each([false,true])('affiche un catalogue vide ou une erreur=%s',async(error)=>{list=[];if(error)errors.add('/products/');mount('/boutique');await screen.findByText(error?'Service indisponible':'Le catalogue commercial est temporairement indisponible.');});
 it.each([false,true])('affiche le suivi livré ou une erreur=%s',async(error)=>{if(error)errors.add('/track/private-track/');mount('/suivi/private-track');if(error)await screen.findByText('Service indisponible');else{await screen.findByText('NA-123');expect(screen.getByRole('list',{name:'Progression de la commande'}).children).toHaveLength(6);expect(screen.getAllByText('Livrée')).toHaveLength(2)}});
 it('utilise recherche, menu et fermeture du tiroir dans le vrai layout',async()=>{
  mount('/boutique',true);await screen.findAllByRole('link',{name:/Coque test/});
