@@ -19,7 +19,7 @@ export default function HomeNew() {
   const [banners, setBanners] = useState([]);
   const [featured, setFeatured] = useState({});
   useEffect(() => {
-    api('/banners/').then(setBanners).catch(() => {});
+    api('/banners/').then(value => setBanners(Array.isArray(value) ? value : (value?.results || []))).catch(() => {});
   }, []);
 
   const heroInSelection = products.find(product => product.slug === 'papillons-chromes');
