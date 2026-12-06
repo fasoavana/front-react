@@ -1,0 +1,22 @@
+name: qualification
+
+on:
+  push:
+    branches: [new-arrivals-update, master]
+  pull_request:
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        env:
+          VITE_API_BASE: https://api.invalid/api/v1
+          PUBLIC_SITE_ORIGIN: https://new-arrivals-qualification-20261206.pages.dev
