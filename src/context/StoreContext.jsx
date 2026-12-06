@@ -37,7 +37,7 @@ export function StoreProvider({ children, scope = 'all' }) {
         ? '/products/?page_size=8&price_confirmed=true' : paths[field];
       publicApi(url, { signal: controller.signal }).then(result => {
         if (!controller.signal.aborted) {
-          setData(previous => ({ ...previous, [field]: result.results || result }));
+          setData(previous => ({ ...previous, [field]: result?.results || result || empty[field] }));
         }
       }).catch(error => {
         if (!controller.signal.aborted) setErrors(previous => ({ ...previous, [field]: error.message }));

@@ -58,7 +58,14 @@ async function fromSnapshot(path) {
 }
 
 export async function publicApi(path, options = {}) {
-  try { return await api(path, options); }
+  try {
+    const result = await api(path, options);
+    // A successful empty HTTP body is not a valid catalogue response. Treat it
+    // as an outage so callers can use the last known static snapshot instead
+    // of crashing while reading `.results`.
+    if (result == null) throw new Error('Réponse catalogue vide.');
+    return result;
+  }
   catch (networkError) {
     if (options.auth || (options.method && options.method !== 'GET') || options.signal?.aborted) throw networkError;
     try { return await fromSnapshot(path); }

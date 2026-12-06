@@ -42,7 +42,7 @@ export default function ShopNew(){
     return '?'+params.toString();},[page,kind,phone,debouncedText.search,debouncedText.color,debouncedText.minPrice,debouncedText.maxPrice,sort]);
   useEffect(()=>{if(waitingForInput)return;let live=true;setLoading(true);setError('');
     const controller = new AbortController();
-    publicApi('/products/'+query, { signal: controller.signal }).then(data=>{if(live){setVisible(data.results||data);setTotal(Number(data.count??data.length)||0)}})
+    publicApi('/products/'+query, { signal: controller.signal }).then(data=>{if(live){const rows=data?.results||data||[];setVisible(rows);setTotal(Number(data?.count??rows.length)||0)}})
       .catch(e=>{if(live){
         if(e.status===404 && page>1){set('page','1');return;}
         setError(e.message);
